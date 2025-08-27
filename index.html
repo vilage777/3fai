@@ -1,0 +1,493 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Крипто-сигналы Bybit</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --card: #111827;
+      --accent: #3b82f6;
+      --text: #e5e7eb;
+      --muted: #9ca3af;
+      --green: #10b981;
+      --red: #ef4444;
+      --yellow: #f59e0b;
+      --row-hover: #0b1222;
+      --border: #1f2937;
+    }
+
+    * { box-sizing: border-box; }
+    html, body { height: 100%; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, Ubuntu, Cantarell, Noto Sans, Helvetica, Arial, "Apple Color Emoji", "Segoe UI Emoji";
+      line-height: 1.45;
+    }
+
+    .container { max-width: 1200px; margin: 0 auto; padding: 16px; }
+
+    header {
+      background: var(--card);
+      border-bottom: 1px solid var(--border);
+    }
+    .header-inner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      padding: 16px;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .logo {
+      width: 28px;
+      height: 28px;
+      border-radius: 6px;
+      background: linear-gradient(135deg, #4f46e5, #06b6d4);
+      box-shadow: 0 0 0 1px rgba(255,255,255,0.05) inset, 0 6px 20px rgba(0,0,0,0.3);
+    }
+    .titles { display: flex; flex-direction: column; }
+    .title { font-weight: 700; font-size: 18px; }
+    .subtitle { color: var(--muted); font-size: 13px; }
+
+    .actions { display: flex; gap: 10px; align-items: center; }
+    button {
+      background: var(--accent);
+      color: white;
+      border: none;
+      border-radius: 8px;
+      padding: 10px 14px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: transform .05s ease, filter .2s ease, background .2s ease;
+    }
+    button:hover { filter: brightness(1.05); }
+    button:active { transform: translateY(1px); }
+    .btn-secondary { background: #374151; }
+
+    .progress-wrap { padding: 0 16px 12px; }
+    .progress {
+      position: relative;
+      width: 100%;
+      height: 8px;
+      background: #0b1020;
+      border-radius: 999px;
+      overflow: hidden;
+      box-shadow: 0 0 0 1px var(--border) inset;
+    }
+    .progress-bar {
+      position: absolute;
+      left: 0; top: 0; bottom: 0;
+      width: 0%;
+      background: linear-gradient(90deg, var(--accent), #60a5fa);
+      transition: width 1s linear;
+    }
+    .progress-info {
+      display: flex; justify-content: space-between; align-items: center;
+      margin-top: 6px; color: var(--muted); font-size: 12px;
+    }
+
+    .card { background: var(--card); border: 1px solid var(--border); border-radius: 12px; }
+    .card-header { padding: 12px 16px; border-bottom: 1px solid var(--border); font-weight: 700; }
+    .card-body { padding: 0; }
+
+    table { width: 100%; border-collapse: collapse; }
+    thead th {
+      text-align: left;
+      font-size: 12px;
+      color: var(--muted);
+      padding: 12px 14px;
+      border-bottom: 1px solid var(--border);
+      background: #0f162b;
+      position: sticky; top: 0; z-index: 1;
+    }
+    tbody td { padding: 12px 14px; border-bottom: 1px solid var(--border); font-size: 14px; }
+    tbody tr { transition: background .2s ease; }
+    tbody tr:hover { background: var(--row-hover); }
+
+    .badge { display: inline-flex; align-items: center; padding: 4px 8px; border-radius: 999px; font-size: 12px; font-weight: 700; letter-spacing: .3px; }
+    .badge.long { background: rgba(16,185,129,.14); color: var(--green); box-shadow: 0 0 0 1px rgba(16,185,129,.25) inset; }
+    .badge.short { background: rgba(239,68,68,.14); color: var(--red); box-shadow: 0 0 0 1px rgba(239,68,68,.25) inset; }
+    .badge.hold { background: rgba(245,158,11,.14); color: var(--yellow); box-shadow: 0 0 0 1px rgba(245,158,11,.25) inset; }
+
+    .muted { color: var(--muted); }
+    .mono { font-variant-numeric: tabular-nums; font-feature-settings: "tnum" on, "lnum" on; }
+
+    .footer {
+      padding: 18px 16px; color: var(--muted); text-align: center; font-size: 12px;
+      border-top: 1px solid var(--border); background: var(--card); margin-top: 16px;
+    }
+
+    /* Spinner overlay */
+    .overlay { position: fixed; inset: 0; background: rgba(0,0,0,.45); display: none; align-items: center; justify-content: center; z-index: 50; }
+    .spinner { width: 54px; height: 54px; border-radius: 50%; border: 5px solid rgba(255,255,255,.12); border-top-color: var(--accent); animation: spin 1s linear infinite; }
+    @keyframes spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+
+    /* Responsive: hide less important columns on small screens */
+    @media (max-width: 720px) {
+      td:nth-child(2), th:nth-child(2) { display: none; } /* Цена */
+      td:nth-child(5), th:nth-child(5) { display: none; } /* TP/SL */
+      .subtitle { display: none; }
+      .actions { width: 100%; justify-content: flex-end; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="header-inner container">
+      <div class="brand">
+        <div class="logo" aria-hidden="true"></div>
+        <div class="titles">
+          <div class="title">Крипто-сигналы Bybit</div>
+          <div class="subtitle">USDT-фьючерсы • 15m RSI(14), SMA(50/200), фандинг • автообновление</div>
+        </div>
+      </div>
+      <div class="actions">
+        <button id="refreshBtn" title="Запустить анализ сейчас">Обновить</button>
+        <button id="csvBtn" class="btn-secondary" title="Скачать CSV всех пар">Скачать CSV</button>
+      </div>
+    </div>
+    <div class="progress-wrap container">
+      <div class="progress" aria-hidden="true"><div id="progressBar" class="progress-bar"></div></div>
+      <div class="progress-info">
+        <span id="countdownText" class="mono">Следующее обновление через 60 c</span>
+        <span id="lastUpdateText" class="muted mono">—</span>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <div class="card">
+      <div class="card-header">Сигналы (топ-10 по импульсу)</div>
+      <div class="card-body">
+        <table id="signalsTable">
+          <thead>
+            <tr>
+              <th>Пара</th>
+              <th>Цена</th>
+              <th>Сигнал</th>
+              <th>Импульс</th>
+              <th>TP / SL</th>
+              <th>Фандинг</th>
+            </tr>
+          </thead>
+          <tbody id="signalsBody"></tbody>
+        </table>
+      </div>
+    </div>
+    <div class="footer">Данные: публичное API Bybit. Только для информационных целей, не финансовый совет.</div>
+  </main>
+
+  <div id="overlay" class="overlay"><div class="spinner" role="progressbar" aria-label="Загрузка"></div></div>
+
+  <script>
+    // Configuration
+    const REFRESH_SECONDS = 60; // настроить при необходимости
+    const MAX_KLINE_CONCURRENCY = 6;
+    const BYBIT_API = 'https://api.bybit.com/v5/market';
+
+    // State
+    let currentAbortController = null;
+    let countdownIntervalId = null;
+    let allComputedResults = []; // сохраняем все результаты для CSV
+
+    // Elements
+    const progressBarEl = document.getElementById('progressBar');
+    const countdownTextEl = document.getElementById('countdownText');
+    const lastUpdateTextEl = document.getElementById('lastUpdateText');
+    const refreshBtn = document.getElementById('refreshBtn');
+    const csvBtn = document.getElementById('csvBtn');
+    const overlayEl = document.getElementById('overlay');
+    const tbodyEl = document.getElementById('signalsBody');
+
+    // Utilities
+    const numberFmt = new Intl.NumberFormat('en-US', { maximumFractionDigits: 2 });
+    const usdFmt = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', maximumFractionDigits: 2 });
+    function formatUsd(n) { return usdFmt.format(n); }
+    function formatPercent(n) { return (n * 100).toFixed(3) + '%'; }
+
+    function nowIsoTime() {
+      const d = new Date();
+      const hh = String(d.getHours()).padStart(2, '0');
+      const mm = String(d.getMinutes()).padStart(2, '0');
+      const ss = String(d.getSeconds()).padStart(2, '0');
+      return `${hh}:${mm}:${ss}`;
+    }
+
+    function showOverlay() { overlayEl.style.display = 'flex'; }
+    function hideOverlay() { overlayEl.style.display = 'none'; }
+
+    function sleep(ms) { return new Promise(r => setTimeout(r, ms)); }
+
+    async function fetchJsonWithRetry(url, options = {}, retries = 2, backoffMs = 600) {
+      for (let attempt = 0; attempt <= retries; attempt++) {
+        try {
+          const res = await fetch(url, options);
+          if (!res.ok) throw new Error(`HTTP ${res.status}`);
+          const json = await res.json();
+          return json;
+        } catch (err) {
+          if (options && options.signal && options.signal.aborted) throw err; // aborted
+          if (attempt === retries) throw err;
+          await sleep(backoffMs * Math.pow(2, attempt));
+        }
+      }
+    }
+
+    // Simple p-limit implementation
+    function createPLimit(maxConcurrency) {
+      let activeCount = 0;
+      const queue = [];
+      const next = () => {
+        while (activeCount < maxConcurrency && queue.length > 0) {
+          const item = queue.shift();
+          activeCount++;
+          item.fn()
+            .then(item.resolve, item.reject)
+            .finally(() => { activeCount--; next(); });
+        }
+      };
+      return function limit(fn) {
+        return new Promise((resolve, reject) => {
+          queue.push({ fn, resolve, reject });
+          next();
+        });
+      };
+    }
+
+    function calculateSMA(values, period) {
+      if (!values || values.length < period) return NaN;
+      let sum = 0;
+      for (let i = values.length - period; i < values.length; i++) sum += values[i];
+      return sum / period;
+    }
+
+    // Wilder's RSI(14)
+    function calculateRSI(closes, period = 14) {
+      if (!closes || closes.length < period + 1) return NaN;
+      let gainSum = 0, lossSum = 0;
+      for (let i = 1; i <= period; i++) {
+        const change = closes[i] - closes[i - 1];
+        if (change > 0) gainSum += change; else lossSum -= change;
+      }
+      let avgGain = gainSum / period;
+      let avgLoss = lossSum / period;
+      for (let i = period + 1; i < closes.length; i++) {
+        const change = closes[i] - closes[i - 1];
+        const gain = change > 0 ? change : 0;
+        const loss = change < 0 ? -change : 0;
+        avgGain = ((avgGain * (period - 1)) + gain) / period;
+        avgLoss = ((avgLoss * (period - 1)) + loss) / period;
+      }
+      if (avgLoss === 0) return 100;
+      const rs = avgGain / avgLoss;
+      return 100 - (100 / (1 + rs));
+    }
+
+    function computeSignalAndMomentum(price, sma50, sma200, rsi, fundingRate) {
+      let signal = 'HOLD';
+      if (price > sma50 && sma50 > sma200 && rsi < 35 && fundingRate < 0) signal = 'LONG';
+      else if (price < sma50 && sma50 < sma200 && rsi > 65 && fundingRate > 0.0005) signal = 'SHORT';
+
+      // Momentum components (normalized, capped) => 0.1..10.0
+      const trendStrength = Math.min(4.0, Math.abs(sma50 - sma200) / Math.max(1e-9, price) * 800); // up to ~4
+      const priceStretch  = Math.min(3.0, Math.abs(price - sma50) / Math.max(1e-9, price) * 600);  // up to ~3
+      const rsiBias       = Math.min(2.0, Math.abs(rsi - 50) / 25);                                 // up to 2
+      const fundingBias   = Math.min(1.5, Math.abs(fundingRate) * 6000);                            // up to 1.5
+      let momentum = 0.1 + trendStrength + priceStretch + rsiBias + fundingBias;
+      if (signal === 'HOLD') momentum = Math.max(0.1, Math.min(10.0, momentum * 0.75));
+      return { signal, momentum: Math.max(0.1, Math.min(10.0, momentum)) };
+    }
+
+    function computeTpSl(price, signal, momentum) {
+      if (signal === 'LONG') {
+        const tp = price * (1 + 0.02 * (momentum / 5));
+        const sl = price * 0.984; // 1.6% ниже
+        return { tp, sl };
+      }
+      if (signal === 'SHORT') {
+        const tp = price * (1 - 0.02 * (momentum / 5));
+        const sl = price * 1.016; // 1.6% выше
+        return { tp, sl };
+      }
+      return { tp: price, sl: price };
+    }
+
+    function startCountdown() {
+      stopCountdown();
+      let remaining = REFRESH_SECONDS;
+      progressBarEl.style.width = '0%';
+      const tick = () => {
+        const elapsed = REFRESH_SECONDS - remaining;
+        const pct = Math.min(100, Math.max(0, (elapsed / REFRESH_SECONDS) * 100));
+        progressBarEl.style.width = pct + '%';
+        countdownTextEl.textContent = `Следующее обновление через ${remaining} c`;
+        remaining -= 1;
+        if (remaining < 0) {
+          stopCountdown();
+          refreshData();
+        }
+      };
+      tick();
+      countdownIntervalId = setInterval(tick, 1000);
+    }
+
+    function stopCountdown() {
+      if (countdownIntervalId) {
+        clearInterval(countdownIntervalId);
+        countdownIntervalId = null;
+      }
+    }
+
+    function abortOngoing() {
+      if (currentAbortController) {
+        try { currentAbortController.abort(); } catch (_) {}
+      }
+    }
+
+    async function refreshData() {
+      abortOngoing();
+      currentAbortController = new AbortController();
+      const { signal } = currentAbortController;
+      showOverlay();
+      try {
+        // 1) Fetch tickers (linear) and filter USDT pairs
+        const tickersRes = await fetchJsonWithRetry(
+          `${BYBIT_API}/tickers?category=linear`,
+          { signal }, 2, 600
+        );
+        const tickers = (tickersRes && tickersRes.result && tickersRes.result.list) ? tickersRes.result.list : [];
+        const usdtTickers = tickers.filter(t => typeof t.symbol === 'string' && t.symbol.endsWith('USDT'));
+
+        // 2) For each symbol, fetch 15m klines (200)
+        const limit = createPLimit(MAX_KLINE_CONCURRENCY);
+        const tasks = usdtTickers.map(t => () => computeForSymbol(t, signal));
+        const results = await Promise.allSettled(tasks.map(task => limit(task)));
+
+        allComputedResults = results
+          .filter(r => r.status === 'fulfilled' && r.value)
+          .map(r => r.value)
+          .sort((a, b) => b.momentum - a.momentum);
+
+        // 3) Render top-10 by momentum (HOLD entries allowed)
+        renderTable(allComputedResults.slice(0, 10));
+        lastUpdateTextEl.textContent = `Обновлено: ${nowIsoTime()}`;
+      } catch (err) {
+        if (signal.aborted) {
+          // Silently ignore
+        } else {
+          console.error('Ошибка обновления:', err);
+        }
+      } finally {
+        hideOverlay();
+        startCountdown();
+      }
+    }
+
+    async function computeForSymbol(ticker, signal) {
+      const symbol = ticker.symbol;
+      const lastPrice = Number(ticker.lastPrice);
+      const fundingRate = ticker.fundingRate !== undefined && ticker.fundingRate !== null ? Number(ticker.fundingRate) : 0;
+      if (!Number.isFinite(lastPrice)) return null;
+
+      const klineUrl = `${BYBIT_API}/kline?category=linear&symbol=${encodeURIComponent(symbol)}&interval=15&limit=200`;
+      const klineRes = await fetchJsonWithRetry(klineUrl, { signal }, 2, 600);
+      const list = (klineRes && klineRes.result && klineRes.result.list) ? klineRes.result.list : [];
+      // Ensure chronological order oldest -> newest for indicators
+      const sorted = Array.isArray(list) ? [...list].sort((a, b) => Number(a[0]) - Number(b[0])) : [];
+      if (!Array.isArray(sorted) || sorted.length < 200) return null; // need 200 candles
+      const closes = sorted.map(row => Number(row[4])).filter(n => Number.isFinite(n));
+      if (closes.length < 200) return null;
+
+      const sma50 = calculateSMA(closes, 50);
+      const sma200 = calculateSMA(closes, 200);
+      const rsi = calculateRSI(closes, 14);
+      if (!isFinite(sma50) || !isFinite(sma200) || !isFinite(rsi)) return null;
+
+      const { signal: sig, momentum } = computeSignalAndMomentum(lastPrice, sma50, sma200, rsi, fundingRate);
+      const { tp, sl } = computeTpSl(lastPrice, sig, momentum);
+
+      return {
+        symbol,
+        price: lastPrice,
+        signal: sig,
+        momentum,
+        tp,
+        sl,
+        funding: fundingRate,
+        rsi,
+        sma50,
+        sma200
+      };
+    }
+
+    function renderTable(rows) {
+      tbodyEl.innerHTML = '';
+      for (const row of rows) {
+        const tr = document.createElement('tr');
+        const tooltip = `RSI ${row.rsi.toFixed(1)} • SMA50 ${numberFmt.format(row.sma50)} • SMA200 ${numberFmt.format(row.sma200)}`;
+        tr.title = tooltip;
+        tr.innerHTML = `
+          <td class="mono">${row.symbol}</td>
+          <td class="mono">${formatUsd(row.price)}</td>
+          <td><span class="badge ${row.signal.toLowerCase()}">${row.signal}</span></td>
+          <td class="mono">${row.momentum.toFixed(1)}</td>
+          <td class="mono">TP ${formatUsd(row.tp)}<br/>SL ${formatUsd(row.sl)}</td>
+          <td class="mono">${formatPercent(row.funding)}</td>
+        `;
+        tbodyEl.appendChild(tr);
+      }
+    }
+
+    function exportCsv() {
+      if (!allComputedResults || allComputedResults.length === 0) return;
+      const headers = ['symbol','price','signal','momentum','tp','sl','funding','rsi','sma50','sma200'];
+      const lines = [headers.join(',')];
+      for (const r of allComputedResults) {
+        const values = [
+          r.symbol,
+          r.price.toFixed(6),
+          r.signal,
+          r.momentum.toFixed(1),
+          r.tp.toFixed(6),
+          r.sl.toFixed(6),
+          r.funding.toFixed(8),
+          r.rsi.toFixed(2),
+          r.sma50.toFixed(6),
+          r.sma200.toFixed(6)
+        ];
+        lines.push(values.join(','));
+      }
+      const blob = new Blob([lines.join('\n')], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'crypto_signals_bybit.csv';
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+    }
+
+    // Event bindings
+    refreshBtn.addEventListener('click', () => {
+      stopCountdown();
+      refreshData();
+    });
+    csvBtn.addEventListener('click', exportCsv);
+
+    // Initial run
+    (async function init() {
+      await refreshData();
+    })();
+  </script>
+</body>
+</html>
+

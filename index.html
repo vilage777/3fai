@@ -1,0 +1,670 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1" />
+    <meta name="theme-color" content="#0a0a12" />
+    <title>CryptoCity: Битва за Мемлэнд</title>
+    <meta name="description" content="Экономическая стратегия в Telegram Mini App: строй город, монетизируй мемы, покупай территории за TON и выводи прибыль." />
+
+    <!-- Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;600;700;800;900&family=Roboto:wght@300;400;500;700&display=swap" rel="stylesheet">
+
+    <!-- Telegram Mini Apps SDK (optional, used when embedded in Telegram) -->
+    <script src="https://telegram.org/js/telegram-web-app.js"></script>
+
+    <!-- TON Connect UI (UMD build) -->
+    <script src="https://unpkg.com/@tonconnect/ui@latest/dist/tonconnect-ui.min.js"></script>
+
+    <style>
+      :root {
+        --bg: #0a0a12;
+        --fg: #d9d9e6;
+        --muted: #9aa0a6;
+        --violet: #bb00ff;
+        --electric: #00eeff;
+        --lemon: #ffdd00;
+        --card: #12121c;
+        --card-2: #141428;
+        --glow: 0 0 12px rgba(187, 0, 255, 0.5), 0 0 24px rgba(0, 238, 255, 0.35);
+        --radius: 14px;
+      }
+
+      * { box-sizing: border-box; }
+      html, body { height: 100%; }
+      body {
+        margin: 0;
+        background: radial-gradient(1200px 800px at 80% -100px, rgba(187,0,255,.08), transparent 60%),
+                    radial-gradient(1000px 700px at -100px 80%, rgba(0,238,255,.08), transparent 60%),
+                    var(--bg);
+        color: var(--fg);
+        font-family: 'Roboto', system-ui, -apple-system, Segoe UI, Arial, sans-serif;
+        -webkit-font-smoothing: antialiased;
+        -moz-osx-font-smoothing: grayscale;
+      }
+
+      .app {
+        max-width: 980px;
+        margin: 0 auto;
+        padding: 18px 14px 24px;
+        display: flex;
+        flex-direction: column;
+        min-height: 100vh;
+      }
+
+      header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        padding: 12px 14px;
+        background: linear-gradient(180deg, rgba(255,255,255,.03), rgba(255,255,255,.01));
+        border: 1px solid rgba(255,255,255,.06);
+        border-radius: var(--radius);
+        backdrop-filter: blur(6px);
+        box-shadow: 0 4px 24px rgba(0,0,0,.35);
+      }
+
+      .brand {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+      }
+      .brand .logo {
+        width: 40px; height: 40px; border-radius: 12px;
+        background: radial-gradient(circle at 30% 30%, var(--electric), transparent 60%),
+                    radial-gradient(circle at 70% 70%, var(--violet), transparent 60%),
+                    #0d0d18;
+        box-shadow: var(--glow);
+      }
+      .brand .title {
+        font-family: 'Orbitron', monospace;
+        font-weight: 800;
+        letter-spacing: .5px;
+      }
+      .subtitle { color: var(--muted); font-size: 12px; margin-top: 2px; }
+
+      .ton-connect {
+        display: flex; align-items: center; gap: 8px;
+      }
+
+      main { margin-top: 16px; flex: 1; display: flex; flex-direction: column; gap: 16px; }
+
+      .cards {
+        display: grid;
+        grid-template-columns: repeat(12, 1fr);
+        gap: 12px;
+      }
+      .card {
+        grid-column: span 12;
+        background: linear-gradient(180deg, rgba(255,255,255,.02), rgba(255,255,255,.005));
+        border: 1px solid rgba(255,255,255,.06);
+        border-radius: var(--radius);
+        padding: 14px;
+        box-shadow: 0 6px 32px rgba(0,0,0,.35);
+      }
+      .card h3 { margin: 0 0 10px 0; font-family: 'Orbitron', monospace; letter-spacing: .3px; }
+      .metric-row { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
+      .metric { background: var(--card); border: 1px solid rgba(255,255,255,.06); border-radius: 12px; padding: 10px; }
+      .metric .label { color: var(--muted); font-size: 12px; }
+      .metric .value { margin-top: 6px; font-size: 18px; font-weight: 700; }
+
+      .progress {
+        margin-top: 10px;
+        height: 14px;
+        background: #0f0f18;
+        border: 1px solid rgba(255,255,255,.06);
+        border-radius: 999px;
+        overflow: hidden;
+      }
+      .progress > .bar {
+        height: 100%;
+        width: 0%;
+        background: linear-gradient(90deg, var(--electric), var(--violet));
+        box-shadow: var(--glow);
+        transition: width .6s ease;
+      }
+      .progress-caption { margin-top: 6px; font-size: 12px; color: var(--muted); }
+
+      .tabs {
+        display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-top: 8px;
+      }
+      .tab-btn {
+        border: 1px solid rgba(255,255,255,.08);
+        background: linear-gradient(180deg, rgba(187,0,255,.12), rgba(0,238,255,.08));
+        color: #fff; padding: 12px; border-radius: 12px; font-weight: 700;
+        text-align: center; cursor: pointer; user-select: none;
+        box-shadow: 0 2px 12px rgba(0,0,0,.4), var(--glow);
+        transition: transform .08s ease, box-shadow .16s ease;
+      }
+      .tab-btn:active { transform: translateY(1px) scale(0.99); box-shadow: 0 1px 8px rgba(0,0,0,.5), var(--glow); }
+
+      .screen { display: none; }
+      .screen.active { display: block; }
+
+      .grid {
+        display: grid; gap: 10px;
+        grid-template-columns: repeat(12, 1fr);
+      }
+      .span-12 { grid-column: span 12; }
+      .span-6 { grid-column: span 12; }
+      .span-4 { grid-column: span 12; }
+      @media (min-width: 680px) {
+        .span-6 { grid-column: span 6; }
+        .span-4 { grid-column: span 4; }
+      }
+
+      .item {
+        background: var(--card-2);
+        border: 1px solid rgba(255,255,255,.06);
+        border-radius: 12px; padding: 12px;
+      }
+      .row { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+
+      .btn {
+        display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+        padding: 10px 14px; border-radius: 12px; font-weight: 800; letter-spacing: .3px;
+        border: 1px solid rgba(255,255,255,.12); color: #000; background: linear-gradient(180deg, var(--lemon), #e5c700);
+        cursor: pointer; user-select: none; text-decoration: none;
+        box-shadow: 0 4px 18px rgba(255,221,0,.35), 0 0 12px rgba(255,221,0,.25);
+      }
+      .btn.secondary { color: #fff; background: linear-gradient(180deg, var(--electric), #00bcd4); box-shadow: 0 4px 18px rgba(0,238,255,.28); }
+      .btn.ghost { color: #fff; background: transparent; border-color: rgba(255,255,255,.18); }
+      .btn[disabled] { opacity: .5; pointer-events: none; }
+
+      .caption { color: var(--muted); font-size: 12px; }
+      .hint { color: #fff; font-size: 12px; opacity: .9; }
+
+      .map {
+        display: grid; gap: 10px; grid-template-columns: repeat(12, 1fr);
+      }
+      .tile {
+        grid-column: span 12; background: #131324; border: 1px dashed rgba(0,238,255,.35); border-radius: 12px; padding: 12px;
+        background-image: linear-gradient(135deg, rgba(187,0,255,.06) 25%, transparent 25%),
+                          linear-gradient(225deg, rgba(187,0,255,.06) 25%, transparent 25%),
+                          linear-gradient(45deg, rgba(0,238,255,.06) 25%, transparent 25%),
+                          linear-gradient(315deg, rgba(0,238,255,.06) 25%, rgba(0,0,0,0) 25%);
+        background-position: 10px 0, 10px 0, 0 0, 0 0; background-size: 20px 20px; background-repeat: repeat;
+      }
+      @media (min-width: 680px) { .tile { grid-column: span 6; } }
+      @media (min-width: 920px) { .tile { grid-column: span 4; } }
+
+      .owned { border-style: solid; border-color: rgba(0,255,127,.45); }
+      .owned .badge { color: #00ff95; font-weight: 800; }
+      .price { color: #a7f1ff; font-weight: 700; }
+      .income { color: #dba8ff; font-weight: 700; }
+
+      footer {
+        margin-top: auto; padding-top: 8px; color: var(--muted); font-size: 11px; text-align: center;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="app">
+      <header>
+        <div class="brand">
+          <div class="logo" aria-hidden="true"></div>
+          <div>
+            <div class="title">CryptoCity: Битва за Мемлэнд</div>
+            <div class="subtitle">Где каждый клик — это тренд.</div>
+          </div>
+        </div>
+        <div class="ton-connect">
+          <div id="ton-connect" title="TON Connect"></div>
+        </div>
+      </header>
+
+      <main>
+        <section class="cards">
+          <div class="card">
+            <h3>Твой профиль</h3>
+            <div class="metric-row">
+              <div class="metric">
+                <div class="label">MEM</div>
+                <div class="value" id="mem-balance">—</div>
+              </div>
+              <div class="metric">
+                <div class="label">Уровень</div>
+                <div class="value" id="level">—</div>
+              </div>
+            </div>
+            <div class="metric-row" style="margin-top:10px;">
+              <div class="metric">
+                <div class="label">Доход в день</div>
+                <div class="value"><span id="income-per-day">—</span> TON/день</div>
+              </div>
+              <div class="metric">
+                <div class="label">Баланс вывода</div>
+                <div class="value"><span id="withdrawal-balance">—</span> TON</div>
+              </div>
+            </div>
+            <div class="progress" style="margin-top:12px;">
+              <div class="bar" id="withdrawal-progress"></div>
+            </div>
+            <div class="row" style="margin-top:10px;">
+              <div class="progress-caption">Прогресс к выводу 0.9 TON</div>
+              <div class="caption" id="countdown">Следующее начисление — —:—</div>
+            </div>
+            <div class="row" style="margin-top:12px;">
+              <button class="btn" id="withdraw-btn" disabled>Вывести 0.9 TON</button>
+              <span class="hint">Минимальный вывод: 0.9 TON</span>
+            </div>
+            <div class="tabs">
+              <div class="tab-btn" data-screen="screen-memes">Мемы</div>
+              <div class="tab-btn" data-screen="screen-exchange">Обмен</div>
+              <div class="tab-btn" data-screen="screen-map">Карта</div>
+              <div class="tab-btn" data-screen="screen-profile">Профиль</div>
+            </div>
+          </div>
+        </section>
+
+        <!-- Screens -->
+        <section class="card screen active" id="screen-memes">
+          <h3>Покупка мемов</h3>
+          <div class="grid">
+            <div class="item span-6">
+              <div class="row">
+                <div>
+                  <div>DogePower</div>
+                  <div class="caption">Цена: 1000 MEM</div>
+                </div>
+                <button class="btn secondary" data-buy-meme="DogePower">Купить</button>
+              </div>
+            </div>
+            <div class="item span-6">
+              <div class="row">
+                <div>
+                  <div>PepeCoin</div>
+                  <div class="caption">Цена: 800 MEM</div>
+                </div>
+                <button class="btn secondary" data-buy-meme="PepeCoin">Купить</button>
+              </div>
+            </div>
+            <div class="item span-6">
+              <div class="row">
+                <div>
+                  <div>WojakToken</div>
+                  <div class="caption">Цена: 600 MEM</div>
+                </div>
+                <button class="btn secondary" data-buy-meme="WojakToken">Купить</button>
+              </div>
+            </div>
+            <div class="item span-6">
+              <div class="row">
+                <div>
+                  <div>ShibaYen</div>
+                  <div class="caption">Цена: 400 MEM</div>
+                </div>
+                <button class="btn secondary" data-buy-meme="ShibaYen">Купить</button>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section class="card screen" id="screen-exchange">
+          <h3>Обмен мемов 1:1</h3>
+          <div class="grid">
+            <div class="item span-12">
+              <div class="row" style="gap:12px; flex-wrap: wrap;">
+                <label>
+                  <span class="caption">Отдать</span><br/>
+                  <select id="from-meme">
+                    <option value="DogePower">DogePower</option>
+                    <option value="PepeCoin">PepeCoin</option>
+                    <option value="WojakToken">WojakToken</option>
+                    <option value="ShibaYen">ShibaYen</option>
+                  </select>
+                </label>
+                <label>
+                  <span class="caption">Получить</span><br/>
+                  <select id="to-meme">
+                    <option value="DogePower">DogePower</option>
+                    <option value="PepeCoin">PepeCoin</option>
+                    <option value="WojakToken">WojakToken</option>
+                    <option value="ShibaYen">ShibaYen</option>
+                  </select>
+                </label>
+                <button class="btn" id="exchange-btn">Обменять</button>
+              </div>
+              <div class="caption" style="margin-top:8px;">Курс: 1 к 1 (стартовый)</div>
+            </div>
+          </div>
+        </section>
+
+        <section class="card screen" id="screen-map">
+          <h3>Карта территорий</h3>
+          <div class="map" id="territories">
+            <!-- Tiles rendered by JS -->
+          </div>
+        </section>
+
+        <section class="card screen" id="screen-profile">
+          <h3>Профиль</h3>
+          <div class="grid">
+            <div class="item span-6">
+              <div class="row"><div>Мемы</div></div>
+              <ul id="owned-memes" class="caption" style="margin:8px 0 0 16px; padding:0 0 0 8px;"></ul>
+            </div>
+            <div class="item span-6">
+              <div class="row"><div>Территории</div></div>
+              <ul id="owned-territories" class="caption" style="margin:8px 0 0 16px; padding:0 0 0 8px;"></ul>
+            </div>
+          </div>
+        </section>
+      </main>
+
+      <footer>
+        <div>Строй город. Монетизируй мемы. Покупай территории за TON.</div>
+        <div style="margin-top:4px; opacity:.9;">Доход накапливается 30 дней • Минимальный вывод: 0.9 TON</div>
+      </footer>
+    </div>
+
+    <script>
+      // ------------------------------
+      // Constants and configuration
+      // ------------------------------
+      const WITHDRAW_THRESHOLD_TON = 0.9;
+      const NANOTON = 1_000_000_000n;
+      const BASE_INCOME_PER_DAY = 0.03; // TON/day
+      const MEM_GENERATION_PER_HOUR = 5; // MEM/hour (simple starter model)
+
+      // You can configure your smart contract address here
+      const CONTRACT_ADDRESS = "UQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"; // placeholder
+
+      // Territories config
+      const TERRITORIES = [
+        { id: 'DOGE-Холмы', priceTon: 1, incomePerDay: 0.03, highlight: '3%' },
+        { id: 'Pepe-Пиксельс', priceTon: 5, incomePerDay: 0.175, highlight: '3.5%' },
+        { id: 'Wojak-Вэлли', priceTon: 10, incomePerDay: 0.4, highlight: '4%' },
+        { id: 'Shiba-Сектор', priceTon: 50, incomePerDay: 2.25, highlight: '4.5%' },
+        { id: 'NFT-Зона', priceTon: 100, incomePerDay: 5, highlight: '5%' }
+      ];
+
+      // Meme prices in MEM
+      const MEME_PRICES = {
+        DogePower: 1000,
+        PepeCoin: 800,
+        WojakToken: 600,
+        ShibaYen: 400
+      };
+
+      // ------------------------------
+      // State and Storage
+      // ------------------------------
+      function loadState() {
+        const raw = localStorage.getItem('cryptocity-state');
+        if (raw) {
+          try { return JSON.parse(raw); } catch {}
+        }
+        const now = Date.now();
+        return {
+          mem: 5000,
+          level: 5,
+          baseIncomePerDay: BASE_INCOME_PER_DAY,
+          withdrawalBalance: 0,
+          assets: { DogePower: 0, PepeCoin: 0, WojakToken: 0, ShibaYen: 0 },
+          ownedTerritories: [],
+          lastUpdate: now,
+          lastHourlyAccrualAt: now,
+          memPerHour: MEM_GENERATION_PER_HOUR
+        };
+      }
+
+      function saveState(state) {
+        localStorage.setItem('cryptocity-state', JSON.stringify(state));
+      }
+
+      let state = loadState();
+
+      // ------------------------------
+      // TON Connect setup
+      // ------------------------------
+      let tonConnectUI = null;
+      function initTonConnect() {
+        try {
+          tonConnectUI = new TON_CONNECT_UI.TonConnectUI({
+            manifestUrl: location.origin + '/tonconnect-manifest.json',
+            buttonRootId: 'ton-connect'
+          });
+        } catch (e) {
+          console.warn('TON Connect UI init failed:', e);
+        }
+      }
+
+      async function requireWalletConnection() {
+        if (!tonConnectUI) return false;
+        const connected = await tonConnectUI.connected;
+        if (!connected) {
+          await tonConnectUI.openModal();
+          return tonConnectUI.connected;
+        }
+        return true;
+      }
+
+      // ------------------------------
+      // Income accrual (hourly) and MEM generation
+      // ------------------------------
+      function getTerritoriesIncomePerDay() {
+        const sum = state.ownedTerritories.reduce((acc, id) => {
+          const t = TERRITORIES.find(tt => tt.id === id);
+          return acc + (t ? t.incomePerDay : 0);
+        }, 0);
+        return sum;
+      }
+
+      function getTotalIncomePerDay() {
+        return Number((state.baseIncomePerDay + getTerritoriesIncomePerDay()).toFixed(6));
+      }
+
+      function accrueForOfflineTime() {
+        const now = Date.now();
+        const hoursPassed = Math.floor((now - state.lastHourlyAccrualAt) / (1000 * 60 * 60));
+        if (hoursPassed <= 0) return;
+
+        const incomePerDay = getTotalIncomePerDay();
+        const accruedIncome = incomePerDay * (hoursPassed / 24);
+        state.withdrawalBalance = Number((state.withdrawalBalance + accruedIncome).toFixed(9));
+
+        const memGained = state.memPerHour * hoursPassed;
+        state.mem += memGained;
+
+        state.lastHourlyAccrualAt += hoursPassed * 60 * 60 * 1000;
+        state.lastUpdate = now;
+        saveState(state);
+      }
+
+      function scheduleAccrualTimer() {
+        function tick() {
+          accrueForOfflineTime();
+          updateUI();
+          updateCountdown();
+        }
+        tick();
+        setInterval(tick, 1000);
+      }
+
+      function msToNextHourlyAccrual() {
+        const now = Date.now();
+        const next = state.lastHourlyAccrualAt + 60 * 60 * 1000;
+        return Math.max(0, next - now);
+      }
+
+      function updateCountdown() {
+        const ms = msToNextHourlyAccrual();
+        const totalSec = Math.floor(ms / 1000);
+        const m = Math.floor(totalSec / 60);
+        const s = totalSec % 60;
+        const el = document.getElementById('countdown');
+        el.textContent = `Следующее начисление через: ${String(m).padStart(2,'0')} мин ${String(s).padStart(2,'0')} сек`;
+      }
+
+      // ------------------------------
+      // UI bindings
+      // ------------------------------
+      function updateUI() {
+        document.getElementById('mem-balance').textContent = state.mem.toLocaleString('ru-RU');
+        document.getElementById('level').textContent = String(state.level);
+        document.getElementById('income-per-day').textContent = getTotalIncomePerDay().toFixed(3);
+        document.getElementById('withdrawal-balance').textContent = state.withdrawalBalance.toFixed(3);
+
+        const pct = Math.min(100, (state.withdrawalBalance / WITHDRAW_THRESHOLD_TON) * 100);
+        document.getElementById('withdrawal-progress').style.width = pct + '%';
+
+        const canWithdraw = state.withdrawalBalance >= WITHDRAW_THRESHOLD_TON;
+        document.getElementById('withdraw-btn').disabled = !canWithdraw;
+
+        // Profile lists
+        const memesList = document.getElementById('owned-memes');
+        memesList.innerHTML = '';
+        Object.entries(state.assets).forEach(([k, v]) => {
+          const li = document.createElement('li');
+          li.textContent = `${k}: ${v}`;
+          memesList.appendChild(li);
+        });
+
+        const terrList = document.getElementById('owned-territories');
+        terrList.innerHTML = '';
+        state.ownedTerritories.forEach(id => {
+          const li = document.createElement('li');
+          li.textContent = id;
+          terrList.appendChild(li);
+        });
+
+        renderTerritories();
+      }
+
+      function bindTabs() {
+        document.querySelectorAll('.tab-btn').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const screenId = btn.getAttribute('data-screen');
+            document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+            document.getElementById(screenId).classList.add('active');
+          });
+        });
+      }
+
+      function bindBuyMemes() {
+        document.querySelectorAll('[data-buy-meme]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const meme = btn.getAttribute('data-buy-meme');
+            const price = MEME_PRICES[meme];
+            if (state.mem < price) { alert('Недостаточно MEM'); return; }
+            state.mem -= price;
+            state.assets[meme] = (state.assets[meme] || 0) + 1;
+            saveState(state);
+            updateUI();
+          });
+        });
+      }
+
+      function bindExchange() {
+        const fromSel = document.getElementById('from-meme');
+        const toSel = document.getElementById('to-meme');
+        document.getElementById('exchange-btn').addEventListener('click', () => {
+          const from = fromSel.value;
+          const to = toSel.value;
+          if (from === to) { alert('Выберите разные мемы для обмена'); return; }
+          if ((state.assets[from] || 0) <= 0) { alert('Недостаточно выбранного мем-актива'); return; }
+          state.assets[from] -= 1;
+          state.assets[to] = (state.assets[to] || 0) + 1;
+          saveState(state);
+          updateUI();
+        });
+      }
+
+      function renderTerritories() {
+        const root = document.getElementById('territories');
+        root.innerHTML = '';
+        TERRITORIES.forEach(t => {
+          const owned = state.ownedTerritories.includes(t.id);
+          const div = document.createElement('div');
+          div.className = 'tile' + (owned ? ' owned' : '');
+
+          const h = document.createElement('div');
+          h.className = 'row';
+          const left = document.createElement('div');
+          left.innerHTML = `<div style="font-weight:800;">${t.id}</div><div class="caption">Доход: <span class="income">+${t.incomePerDay} TON/день</span> • ROI ${t.highlight}</div>`;
+          const right = document.createElement('div');
+          const btn = document.createElement('button');
+          btn.className = 'btn' + (owned ? ' ghost' : '');
+          btn.textContent = owned ? 'Приобретено' : `Купить за ${t.priceTon} TON`;
+          btn.disabled = owned;
+          btn.addEventListener('click', async () => {
+            try {
+              const ok = await requireWalletConnection();
+              if (!ok) return;
+              const nanotons = BigInt(Math.round(t.priceTon * 1_000_000_000));
+              await tonConnectUI.sendTransaction({
+                validUntil: Math.floor(Date.now() / 1000) + 360,
+                messages: [{ address: CONTRACT_ADDRESS, amount: String(nanotons) }]
+              });
+              // On success, grant territory locally
+              if (!state.ownedTerritories.includes(t.id)) state.ownedTerritories.push(t.id);
+              saveState(state);
+              updateUI();
+              alert('Покупка успешна! Доход увеличен.');
+            } catch (e) {
+              console.warn(e);
+              alert('Транзакция отклонена или не удалась.');
+            }
+          });
+          right.appendChild(btn);
+          h.appendChild(left); h.appendChild(right);
+          div.appendChild(h);
+          root.appendChild(div);
+        });
+      }
+
+      function bindWithdraw() {
+        document.getElementById('withdraw-btn').addEventListener('click', async () => {
+          if (state.withdrawalBalance < WITHDRAW_THRESHOLD_TON) return;
+          try {
+            const ok = await requireWalletConnection();
+            if (!ok) return;
+
+            // NOTE: Frontend cannot send funds to the user. In production, this button should
+            // call a smart-contract method (claim) which transfers 0.9 TON to msg.sender.
+            // Here we only send a zero-value ping to the contract as a placeholder, then zero the local balance.
+            await tonConnectUI.sendTransaction({
+              validUntil: Math.floor(Date.now() / 1000) + 360,
+              messages: [{ address: CONTRACT_ADDRESS, amount: '0' }]
+            });
+
+            state.withdrawalBalance = Number((state.withdrawalBalance - WITHDRAW_THRESHOLD_TON).toFixed(9));
+            if (state.withdrawalBalance < 0) state.withdrawalBalance = 0;
+            saveState(state);
+            updateUI();
+            alert('Заявка на вывод отправлена (демо). Реальный вывод требует смарт-контракт.');
+          } catch (e) {
+            console.warn(e);
+            alert('Операция отклонена.');
+          }
+        });
+      }
+
+      // ------------------------------
+      // Bootstrap
+      // ------------------------------
+      function bootstrap() {
+        initTonConnect();
+        accrueForOfflineTime();
+        bindTabs();
+        bindBuyMemes();
+        bindExchange();
+        bindWithdraw();
+        scheduleAccrualTimer();
+        updateUI();
+
+        // Telegram theme integration (optional)
+        if (window.Telegram && Telegram.WebApp) {
+          Telegram.WebApp.expand();
+          const themeParams = Telegram.WebApp.themeParams || {};
+          // You could adapt CSS variables based on Telegram theme if desired
+        }
+      }
+
+      document.addEventListener('DOMContentLoaded', bootstrap);
+    </script>
+  </body>
+  </html>
+

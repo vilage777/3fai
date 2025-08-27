@@ -1,0 +1,523 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+	<meta charset="utf-8" />
+	<meta name="viewport" content="width=device-width, initial-scale=1" />
+	<title>Крипто-сигналы Bybit — Аналитическая платформа</title>
+	<style>
+		:root {
+			--bg: #0f172a; /* slate-900 */
+			--panel: #111827; /* gray-900 */
+			--panel-2: #0b1220;
+			--text: #e5e7eb; /* gray-200 */
+			--muted: #94a3b8; /* slate-400 */
+			--blue: #2563eb; /* blue-600 */
+			--blue-2: #1d4ed8; /* blue-700 */
+			--green: #16a34a; /* green-600 */
+			--red: #dc2626;   /* red-600 */
+			--amber: #f59e0b; /* amber-500 */
+			--card: #0b1220;
+			--border: #1f2937; /* gray-800 */
+		}
+
+		* { box-sizing: border-box; }
+		html, body { height: 100%; }
+		body {
+			margin: 0;
+			background: linear-gradient(180deg, var(--bg), #0a1224 60%);
+			color: var(--text);
+			font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Ubuntu, Cantarell, "Helvetica Neue", Arial, "Noto Sans", "Apple Color Emoji", "Segoe UI Emoji";
+		}
+
+		.container {
+			max-width: 1200px;
+			margin: 0 auto;
+			padding: 24px 20px 48px;
+		}
+
+		header {
+			display: flex;
+			align-items: center;
+			justify-content: space-between;
+			gap: 16px;
+			margin-bottom: 16px;
+		}
+		.brand {
+			display: flex;
+			align-items: center;
+			gap: 12px;
+		}
+		.logo {
+			width: 36px; height: 36px;
+			border-radius: 8px;
+			background: radial-gradient(120% 120% at 10% 10%, #3b82f6 0%, #1e40af 60%, #0b1220 100%);
+			box-shadow: 0 0 0 1px rgba(59,130,246,.35), 0 6px 20px rgba(0,0,0,.35) inset;
+		}
+		h1 {
+			margin: 0;
+			font-size: 20px;
+			font-weight: 700;
+			letter-spacing: .2px;
+		}
+		.subtitle { color: var(--muted); font-size: 13px; margin-top: 4px; }
+
+		.controls {
+			display: flex;
+			align-items: center;
+			gap: 10px;
+		}
+		.button {
+			background: var(--blue);
+			border: 1px solid #1e3a8a;
+			color: white;
+			padding: 8px 12px;
+			border-radius: 8px;
+			font-weight: 600;
+			cursor: pointer;
+			transition: transform .05s ease, background .2s ease;
+		}
+		.button:hover { background: var(--blue-2); }
+		.button:active { transform: translateY(1px); }
+		.button.secondary { background: transparent; border-color: var(--border); color: var(--text); }
+
+		.statusbar {
+			margin-top: 8px;
+			background: var(--panel);
+			border: 1px solid var(--border);
+			border-radius: 10px;
+			padding: 10px 12px;
+			display: grid;
+			grid-template-columns: 1fr auto;
+			gap: 10px;
+			align-items: center;
+		}
+		.status-text { color: var(--muted); font-size: 12px; }
+		.progress {
+			width: 180px; height: 8px;
+			background: #0a1220;
+			border-radius: 999px;
+			overflow: hidden;
+			border: 1px solid var(--border);
+		}
+		.progress > i { display: block; height: 100%; width: 0%; background: linear-gradient(90deg, #22d3ee, #3b82f6); }
+
+		.card {
+			margin-top: 16px;
+			background: var(--panel);
+			border: 1px solid var(--border);
+			border-radius: 14px;
+			box-shadow: 0 8px 24px rgba(0,0,0,.25);
+			overflow: hidden;
+		}
+		.card-header {
+			padding: 14px 16px;
+			border-bottom: 1px solid var(--border);
+			display: flex;
+			align-items: center;
+			justify-content: space-between;
+		}
+		.card-title { font-weight: 700; }
+		.card-sub { color: var(--muted); font-size: 12px; }
+
+		table { width: 100%; border-collapse: collapse; }
+		thead th {
+			text-align: left;
+			font-size: 12px;
+			letter-spacing: .4px;
+			color: var(--muted);
+			padding: 12px 14px;
+			background: var(--panel-2);
+			border-bottom: 1px solid var(--border);
+		}
+		tbody td {
+			padding: 12px 14px;
+			border-bottom: 1px solid var(--border);
+			font-size: 14px;
+		}
+		tbody tr:hover { background: rgba(37, 99, 235, .06); }
+
+		.badge {
+			display: inline-flex;
+			align-items: center;
+			gap: 6px;
+			padding: 4px 10px;
+			border-radius: 999px;
+			font-size: 12px;
+			font-weight: 700;
+		}
+		.badge.long { background: rgba(22,163,74,.12); color: #86efac; border: 1px solid rgba(22,163,74,.35); }
+		.badge.short { background: rgba(220,38,38,.12); color: #fecaca; border: 1px solid rgba(220,38,38,.35); }
+		.badge.hold { background: rgba(245,158,11,.12); color: #fde68a; border: 1px solid rgba(245,158,11,.35); }
+
+		.kv { color: var(--muted); font-size: 12px; }
+		.kv b { color: var(--text); font-weight: 700; }
+
+		.footer { color: var(--muted); font-size: 12px; margin-top: 18px; }
+
+		.loader {
+			position: fixed; inset: 0; display: grid; place-items: center;
+			background: radial-gradient(120% 120% at 0% 0%, rgba(37,99,235,.06) 0%, rgba(0,0,0,.75) 60%, rgba(0,0,0,.88) 100%);
+			backdrop-filter: blur(2px);
+			z-index: 50;
+			transition: opacity .3s ease, visibility .3s ease;
+		}
+		.loader.hidden { opacity: 0; visibility: hidden; }
+		.spinner {
+			width: 72px; height: 72px; border-radius: 50%;
+			border: 6px solid rgba(59,130,246,.25);
+			border-top-color: #3b82f6;
+			animation: spin 1s linear infinite;
+			box-shadow: 0 0 32px rgba(59,130,246,.35);
+		}
+		@keyframes spin { to { transform: rotate(360deg); } }
+
+		@media (max-width: 900px) {
+			.controls { flex-wrap: wrap; }
+			td.hide-sm, th.hide-sm { display: none; }
+		}
+	</style>
+</head>
+<body>
+	<div class="loader" id="loader">
+		<div class="spinner" aria-label="Загрузка..."></div>
+	</div>
+	<div class="container">
+		<header>
+			<div class="brand">
+				<div class="logo" aria-hidden="true"></div>
+				<div>
+					<h1>Крипто-сигналы Bybit</h1>
+					<div class="subtitle">USDT-фьючерсы • 15m RSI(14), SMA(50/200), фандинг • автообновление</div>
+				</div>
+			</div>
+			<div class="controls">
+				<button class="button" id="refreshBtn">Обновить</button>
+				<button class="button secondary" id="csvBtn">Скачать CSV</button>
+			</div>
+		</header>
+
+		<div class="statusbar">
+			<div class="status-text" id="statusText">Готово</div>
+			<div class="progress"><i id="progressBar"></i></div>
+		</div>
+
+		<section class="card" aria-label="Таблица сигналов">
+			<div class="card-header">
+				<div class="card-title">Сигналы (топ-10 по импульсу)</div>
+				<div class="card-sub" id="summary">–</div>
+			</div>
+			<div style="overflow:auto">
+				<table id="signalsTable">
+					<thead>
+						<tr>
+							<th>Пара</th>
+							<th class="hide-sm">Цена</th>
+							<th>Сигнал</th>
+							<th>Импульс</th>
+							<th class="hide-sm">TP / SL</th>
+							<th>Фандинг</th>
+						</tr>
+					</thead>
+					<tbody id="tbody"></tbody>
+				</table>
+			</div>
+		</section>
+
+		<div class="footer">
+			Данные: публичное API Bybit. Только для информационных целей, не финансовый совет.
+		</div>
+	</div>
+
+	<script>
+		// ====== Config ======
+		const API_BASE = 'https://api.bybit.com';
+		const REFRESH_SECONDS = 25; // 20–30 сек
+		const KLINE_INTERVAL = '15';
+		const KLINE_LIMIT = 200; // для SMA200 / RSI
+		const RSI_PERIOD = 14;
+		const CONCURRENCY = 6; // ограничение параллелизма
+
+		// ====== DOM ======
+		const loaderEl = document.getElementById('loader');
+		const statusTextEl = document.getElementById('statusText');
+		const summaryEl = document.getElementById('summary');
+		const tbodyEl = document.getElementById('tbody');
+		const progressBarEl = document.getElementById('progressBar');
+		const refreshBtn = document.getElementById('refreshBtn');
+		const csvBtn = document.getElementById('csvBtn');
+
+		let countdownTimer = null;
+		let secondsLeft = REFRESH_SECONDS;
+		let lastRows = [];
+
+		function setLoading(isLoading, message = '') {
+			loaderEl.classList.toggle('hidden', !isLoading);
+			if (message) setStatus(message);
+		}
+
+		function setStatus(message) {
+			statusTextEl.textContent = message;
+		}
+
+		function startCountdown() {
+			clearInterval(countdownTimer);
+			secondsLeft = REFRESH_SECONDS;
+			progressBarEl.style.width = '0%';
+			countdownTimer = setInterval(() => {
+				secondsLeft -= 0.2; // smoother
+				if (secondsLeft <= 0) {
+					progressBarEl.style.width = '100%';
+					clearInterval(countdownTimer);
+					refresh();
+					return;
+				}
+				const pct = ((REFRESH_SECONDS - secondsLeft) / REFRESH_SECONDS) * 100;
+				progressBarEl.style.width = pct.toFixed(1) + '%';
+				statusTextEl.textContent = `Автообновление через ${Math.ceil(secondsLeft)} сек`;
+			}, 200);
+		}
+
+		// ====== Utilities ======
+		function clamp01(x) { return Math.max(0, Math.min(1, x)); }
+		function toFixed2(n) { return Number(n).toLocaleString('ru-RU', { maximumFractionDigits: 2 }); }
+		function toFixed4(n) { return Number(n).toLocaleString('ru-RU', { maximumFractionDigits: 4 }); }
+		function ts() { return new Date().toLocaleTimeString('ru-RU'); }
+
+		async function fetchJSON(url, { signal } = {}) {
+			const res = await fetch(url, { method: 'GET', mode: 'cors', cache: 'no-cache', signal });
+			if (!res.ok) throw new Error(`HTTP ${res.status}`);
+			return res.json();
+		}
+
+		async function fetchWithRetry(url, opts = {}, retries = 2, backoffMs = 600) {
+			try { return await fetchJSON(url, opts); }
+			catch (e) {
+				if (retries <= 0) throw e;
+				await new Promise(r => setTimeout(r, backoffMs));
+				return fetchWithRetry(url, opts, retries - 1, backoffMs * 1.6);
+			}
+		}
+
+		function pLimit(max) {
+			const queue = [];
+			let active = 0;
+			const next = () => {
+				if (active >= max || queue.length === 0) return;
+				active++;
+				const { fn, resolve, reject } = queue.shift();
+				Promise.resolve().then(fn).then(v => { active--; resolve(v); next(); }, err => { active--; reject(err); next(); });
+			};
+			return fn => new Promise((resolve, reject) => { queue.push({ fn, resolve, reject }); next(); });
+		}
+
+		// ====== Indicators ======
+		function sma(values, period) {
+			if (values.length < period) return null;
+			let sum = 0;
+			for (let i = values.length - period; i < values.length; i++) sum += values[i];
+			return sum / period;
+		}
+
+		function rsi14(closes, period = RSI_PERIOD) {
+			if (closes.length < period + 1) return null;
+			let gains = 0, losses = 0;
+			for (let i = 1; i <= period; i++) {
+				const diff = closes[i] - closes[i - 1];
+				if (diff >= 0) gains += diff; else losses -= diff;
+			}
+			let avgGain = gains / period;
+			let avgLoss = losses / period;
+			for (let i = period + 1; i < closes.length; i++) {
+				const diff = closes[i] - closes[i - 1];
+				const gain = diff > 0 ? diff : 0;
+				const loss = diff < 0 ? -diff : 0;
+				avgGain = (avgGain * (period - 1) + gain) / period;
+				avgLoss = (avgLoss * (period - 1) + loss) / period;
+			}
+			if (avgLoss === 0) return 100;
+			const rs = avgGain / avgLoss;
+			return 100 - (100 / (1 + rs));
+		}
+
+		// ====== Bybit fetchers ======
+		async function fetchLinearTickers(signal) {
+			// Includes fundingRate for perpetuals
+			const url = `${API_BASE}/v5/market/tickers?category=linear`;
+			const json = await fetchWithRetry(url, { signal });
+			if (json.retCode !== 0) throw new Error(`Tickers error: ${json.retMsg}`);
+			const rows = (json.result?.list || [])
+				.filter(x => x.symbol?.endsWith('USDT'));
+			return rows.map(x => ({
+				symbol: x.symbol,
+				lastPrice: Number(x.lastPrice),
+				fundingRate: x.fundingRate !== undefined ? Number(x.fundingRate) : 0,
+				contractType: x.contractType || '',
+			}));
+		}
+
+		async function fetchKlines(symbol, signal) {
+			const url = `${API_BASE}/v5/market/kline?category=linear&symbol=${symbol}&interval=${KLINE_INTERVAL}&limit=${KLINE_LIMIT}`;
+			const json = await fetchWithRetry( url, { signal } );
+			if (json.retCode !== 0) throw new Error(`Klines error ${symbol}: ${json.retMsg}`);
+			const list = json.result?.list || [];
+			// Bybit returns newest first or oldest first depending on API; ensure ascending by time
+			const candles = list
+				.map(row => ({
+					start: Number(row[0]),
+					open: Number(row[1]),
+					high: Number(row[2]),
+					low: Number(row[3]),
+					close: Number(row[4]),
+					volume: Number(row[5])
+				}))
+				.sort((a,b) => a.start - b.start);
+			return candles;
+		}
+
+		// ====== Signals / Momentum ======
+		function computeSignalAndMomentum({ price, sma50, sma200, rsi, funding }) {
+			let signal = 'HOLD';
+			const trendUp = price > sma50 && sma50 > sma200;
+			const trendDown = price < sma50 && sma50 < sma200;
+			const fund = Number(funding);
+
+			if (trendUp && rsi < 35 && fund < 0) signal = 'LONG';
+			else if (trendDown && rsi > 65 && fund > 0.0005) signal = 'SHORT';
+
+			// Trend score: magnitude of SMA cross distance
+			const trendStrength = Math.abs((sma50 - sma200) / sma200);
+			const trendScore = clamp01(trendStrength * 5); // 0..1, reaches 1 at ~20% distance
+			// RSI deviation from neutral 50
+			const rsiScore = clamp01(Math.abs(rsi - 50) / 50); // 0..1
+			// Funding score favors negative for LONG, positive for SHORT, near-zero otherwise
+			const fundingAbs = Math.abs(fund);
+			let fundingScore = 0;
+			if (signal === 'LONG') fundingScore = clamp01((-fund) * 200); // -0.005 -> 1
+			else if (signal === 'SHORT') fundingScore = clamp01((fund) * 200); // 0.005 -> 1
+			else fundingScore = clamp01(fundingAbs * 100); // small influence in HOLD
+
+			const base = 0.4 * trendScore + 0.4 * rsiScore + 0.2 * fundingScore; // 0..1
+			let momentum = Math.max(0.1, Math.min(10, +(base * 10).toFixed(1)));
+
+			// TP/SL
+			const tpFactor = 0.02 * (momentum / 5);
+			let tp = price, sl = price;
+			if (signal === 'LONG') { tp = price * (1 + tpFactor); sl = price * (1 - 0.016); }
+			else if (signal === 'SHORT') { tp = price * (1 - tpFactor); sl = price * (1 + 0.016); }
+			else { tp = price; sl = price; }
+
+			return { signal, momentum, tp, sl };
+		}
+
+		// ====== Render ======
+		function renderTable(rows) {
+			const top = rows
+				.sort((a,b) => b.momentum - a.momentum)
+				.slice(0, 10);
+
+			tbodyEl.innerHTML = top.map(r => {
+				const cls = r.signal === 'LONG' ? 'long' : r.signal === 'SHORT' ? 'short' : 'hold';
+				const momentumStr = r.momentum.toFixed(1);
+				const fundingStr = (r.funding * 100).toFixed(3) + '%';
+				return `
+				<tr data-symbol="${r.symbol}">
+					<td>
+						<div style="display:flex;align-items:center;gap:10px;">
+							<span style="font-weight:700">${r.symbol}</span>
+							<span class="kv hide-sm">RSI <b>${toFixed2(r.rsi)}</b> • SMA50 <b>${toFixed2(r.sma50)}</b> • SMA200 <b>${toFixed2(r.sma200)}</b></span>
+						</div>
+					</td>
+					<td class="hide-sm">$${toFixed4(r.price)}</td>
+					<td><span class="badge ${cls}">${r.signal}</span></td>
+					<td><b>${momentumStr}</b></td>
+					<td class="hide-sm">TP $${toFixed4(r.tp)}<br/>SL $${toFixed4(r.sl)}</td>
+					<td>${fundingStr}</td>
+				</tr>`;
+			}).join('');
+
+			summaryEl.textContent = `Всего пар: ${rows.length}. Обновлено: ${ts()}`;
+			lastRows = rows;
+		}
+
+		function exportCSV() {
+			const header = ['symbol','price','signal','momentum','tp','sl','funding','rsi','sma50','sma200'];
+			const lines = [header.join(',')];
+			const sorted = [...lastRows].sort((a,b)=>b.momentum-a.momentum);
+			for (const r of sorted) {
+				lines.push([
+					r.symbol,
+					r.price,
+					r.signal,
+					r.momentum,
+					r.tp,
+					r.sl,
+					r.funding,
+					r.rsi,
+					r.sma50,
+					r.sma200,
+				].join(','));
+			}
+			const blob = new Blob([lines.join('\n')], { type: 'text/csv;charset=utf-8;' });
+			const url = URL.createObjectURL(blob);
+			const a = document.createElement('a');
+			a.href = url; a.download = `signals_${Date.now()}.csv`;
+			document.body.appendChild(a); a.click(); a.remove();
+			URL.revokeObjectURL(url);
+		}
+
+		csvBtn.addEventListener('click', exportCSV);
+		refreshBtn.addEventListener('click', () => { clearInterval(countdownTimer); refresh(); });
+
+		// ====== Main refresh flow ======
+		async function refresh() {
+			const abort = new AbortController();
+			const { signal } = abort;
+			setLoading(true, 'Загрузка тикеров...');
+			try {
+				const tickers = await fetchLinearTickers(signal);
+				setStatus(`Загрузка свечей (15m) для ${tickers.length} пар...`);
+				// Fetch klines with concurrency limit
+				const limit = pLimit(CONCURRENCY);
+				const tasks = tickers.map(t => limit(async () => {
+					try {
+						const kl = await fetchKlines(t.symbol, signal);
+						return { symbol: t.symbol, price: t.lastPrice, funding: t.fundingRate, klines: kl };
+					} catch (e) {
+						return { symbol: t.symbol, price: t.lastPrice, funding: t.fundingRate, klines: [] };
+					}
+				}));
+				const results = await Promise.all(tasks);
+
+				const rows = [];
+				for (const r of results) {
+					const closes = r.klines.map(k => k.close);
+					if (closes.length < KLINE_LIMIT) continue; // ensure enough data
+					const sma50 = sma(closes, 50);
+					const sma200 = sma(closes, 200);
+					const rsi = rsi14(closes, RSI_PERIOD);
+					if (sma50 == null || sma200 == null || rsi == null) continue;
+					const { signal: sig, momentum, tp, sl } = computeSignalAndMomentum({
+						price: r.price,
+						sma50, sma200, rsi,
+						funding: r.funding,
+					});
+					rows.push({ symbol: r.symbol, price: r.price, funding: r.funding, rsi, sma50, sma200, signal: sig, momentum, tp, sl });
+				}
+
+				renderTable(rows);
+				setStatus(`Обновлено ${ts()} • пар: ${rows.length}`);
+			} catch (e) {
+				console.error(e);
+				setStatus(`Ошибка: ${e.message || e}`);
+			} finally {
+				setLoading(false);
+				startCountdown();
+			}
+		}
+
+		// Kickoff
+		refresh();
+	</script>
+</body>
+</html>
+
